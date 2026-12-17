@@ -52,8 +52,6 @@ def list_devices_and_buttons(devices: Dict[int, Tuple[str, pygame.joystick.Joyst
             for event in pygame.event.get():
                 if event.type == pygame.JOYBUTTONDOWN:
                     dev_name, _ = devices.get(event.instance_id, ("Unknown", None))
-                    # In pygame 2.x, event.device_index or event.instance_id may be populated;
-                    # fall back to scanning initialized joysticks if needed.
                     matched_name = getattr(event, "device_name", None) or dev_name
                     for idx, (name, joy) in devices.items():
                         if joy.get_instance_id() == event.instance_id or idx == getattr(event, "device_index", -1):
@@ -236,6 +234,42 @@ def run_click_image_step(step: Dict[str, Any], template_cache: Dict[str, np.ndar
     return True
 
 
+def run_key_press_step(step: Dict[str, Any]) -> None:
+    """
+    Execute a 'key_press' step using PyAutoGUI.
+    Supports:
+      - "keys": ["ctrl", "c"] -> hotkey combination
+      - "key": "space" with optional "hold_seconds": 0.25 -> press/hold/release (or tap)
+    """
+    post_delay = float(step.get("post_delay", 0.1))
+    raw_keys = step.get("keys")
+
+    if raw_keys is not None:
+        if not isinstance(raw_keys, list) or not raw_keys:
+            raise ValueError("'keys' in a 'key_press' step must be a non-empty list of key names.")
+        key_list = [str(k) for k in raw_keys]
+        print(f"    [key_press] hotkey {key_list}")
+        pyautogui.hotkey(*key_list)
+    else:
+        key = step.get("key")
+        if not key or not isinstance(key, str):
+            raise ValueError("'key_press' step requires a non-empty 'key' string or 'keys' list.")
+        hold_seconds = float(step.get("hold_seconds", 0.0))
+        if hold_seconds > 0:
+            print(f"    [key_press] hold '{key}' for {hold_seconds:.2f}s")
+            pyautogui.keyDown(key)
+            try:
+                time.sleep(hold_seconds)
+            finally:
+                pyautogui.keyUp(key)
+        else:
+            print(f"    [key_press] press '{key}'")
+            pyautogui.press(key)
+
+    if post_delay > 0:
+        time.sleep(post_delay)
+
+
 def execute_binding(binding: Dict[str, Any], template_cache: Dict[str, np.ndarray]) -> None:
     """Run all sequential steps inside a matched button binding."""
     b_name = binding.get("name", "Unnamed Binding")
@@ -250,6 +284,8 @@ def execute_binding(binding: Dict[str, Any], template_cache: Dict[str, np.ndarra
             matched = run_click_image_step(step, template_cache)
             if not matched and bool(step.get("required", False)):
                 break
+        elif action == "key_press":
+            run_key_press_step(step)
         elif action == "sleep":
             duration = float(step.get("seconds", 0.2))
             print(f"    [sleep] Waiting {duration:.2f}s")
