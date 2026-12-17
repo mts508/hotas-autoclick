@@ -1,0 +1,74 @@
+{
+  "debounce_seconds": 0.4,
+  "failsafe": true,
+  "bindings": [
+    {
+      "name": "Full Sequence - Wait, Click, Hold Key, Hotkey, Sleep",
+      "device_name_contains": "Flightstick",
+      "button": 0,
+      "enabled": true,
+      "steps": [
+        {
+          "action": "click_image",
+          "template_path": "templates/engage_btn.png",
+          "confidence": 0.85,
+          "click_all": false,
+          "offset": [0, 0],
+          "wait_timeout": 2.5,
+          "poll_interval": 0.15,
+          "post_delay": 0.2,
+          "required": true,
+          "search_region": [0, 0, 1920, 1080]
+        },
+        {
+          "action": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "action": "key_press",
+          "key": "w",
+          "hold_seconds": 0.35,
+          "post_delay": 0.15
+        },
+        {
+          "action": "key_press",
+          "keys": ["ctrl", "shift", "m"],
+          "post_delay": 0.2
+        }
+      ]
+    },
+    {
+      "name": "Throttle - Click All Matches in Sub-Region",
+      "device_name_contains": "Throttle",
+      "button": 1,
+      "enabled": true,
+      "steps": [
+        {
+          "action": "click_image",
+          "template_path": "templates/close_popup_btn.png",
+          "confidence": 0.88,
+          "click_all": true,
+          "offset": [12, -4],
+          "wait_timeout": 0.0,
+          "poll_interval": 0.15,
+          "post_delay": 0.1,
+          "required": false,
+          "search_region": null
+        }
+      ]
+    },
+    {
+      "name": "Throttle - Single Key Tap (Disabled Example)",
+      "device_name_contains": "Throttle",
+      "button": 2,
+      "enabled": false,
+      "steps": [
+        {
+          "action": "key_press",
+          "key": "enter",
+          "post_delay": 0.1
+        }
+      ]
+    }
+  ]
+}
